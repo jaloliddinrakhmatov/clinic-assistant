@@ -1,0 +1,71 @@
+# Full stack on one Linux server (for example a Google Compute Engine VM).
+#
+#   docker compose up -d --build                      # app + PostgreSQL
+#   docker compose --profile local-llm up -d          # + Ollama: LLM on your own server
+#   docker compose --profile https up -d              # + Caddy: automatic HTTPS for DOMAIN
+#   docker compose --profile local-llm --profile https up -d   # everything
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://clinic:${POSTGRES_PASSWORD:-clinic}@db:5432/clinic
+    ports:
+      - "127.0.0.1:8000:8000"  # only reachable from the server itself; Caddy serves the public side
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clinic}
+      POSTGRES_DB: clinic
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Self-hosted LLM. After start, pull a model once:
+  #   docker compose exec ollama ollama pull qwen2.5:7b
+  # and set LLM_BASE_URL=http://ollama:11434/v1, LLM_API_KEY=ollama, LLM_MODEL=qwen2.5:7b
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local-llm"]
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    # With an NVIDIA GPU on the VM, uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+  # HTTPS reverse proxy with free automatic certificates (Let's Encrypt).
+  # Point DOMAIN's DNS A record at the server's IP first. Telegram Mini Apps require HTTPS.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  ollama:
+  caddy_data:

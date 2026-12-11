@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ settings.clinic_name }} — dashboard</title>
+  <style>
+    :root { --accent: #038ea0; --muted: #6b7280; --line: #e5e7eb; --bg: #f6f7f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: #111827; }
+    header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header h1 { font-size: 18px; margin: 0; }
+    form.filters { display: flex; gap: 8px; align-items: center; }
+    select, input, button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    button { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
+    main { padding: 20px 24px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); max-width: 1400px; }
+    section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+    section.wide { grid-column: 1 / -1; }
+    h2 { font-size: 15px; margin: 0 0 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .kpi .v { font-size: 26px; font-weight: 700; }
+    .kpi .l { color: var(--muted); }
+    .bar-row { display: grid; grid-template-columns: 170px 1fr 120px; gap: 10px; align-items: center; margin: 8px 0; }
+    .bar { height: 26px; background: #eef2f7; border-radius: 6px; overflow: hidden; }
+    .bar > div { height: 100%; background: var(--accent); border-radius: 6px; min-width: 2px; }
+    .bar-row .n { font-variant-numeric: tabular-nums; }
+    .bar-row .n small { color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .ok { color: var(--accent); font-weight: 600; } .fail { color: #d92d20; font-weight: 600; }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; margin: 0 6px 6px 0; border: 1px solid var(--line); }
+    .pill.on { border-color: var(--accent); color: var(--accent); }
+    .pill.off { color: var(--muted); }
+    .muted { color: var(--muted); }
+    td.detail { max-width: 380px; overflow-wrap: anywhere; color: var(--muted); font-size: 12.5px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>{{ settings.clinic_name }} · Marketing dashboard <small style="font-weight:400;color:var(--muted);font-size:13px">(demo)</small></h1>
+  <form class="filters" method="get">
+    <select name="days">
+      {% for d in [7, 30, 90] %}<option value="{{ d }}" {% if d == days %}selected{% endif %}>Oxirgi {{ d }} kun</option>{% endfor %}
+    </select>
+    <select name="source">
+      <option value="">Barcha manbalar</option>
+      {% for src, _, _ in sources %}<option value="{{ src }}" {% if src == source %}selected{% endif %}>{{ src }}</option>{% endfor %}
+      {% if source and source not in sources|map(attribute=0)|list %}<option value="{{ source }}" selected>{{ source }}</option>{% endif %}
+    </select>
+    <button type="submit">Ko'rsatish</button>
+  </form>
+</header>
+
+<main>
+  {% set started = funnel[0].users %}
+  {% set booked = funnel[-1].users %}
+  <section class="wide">
+    <div class="kpis">
+      <div class="kpi"><div class="v">{{ started }}</div><div class="l">Botni boshladi</div></div>
+      <div class="kpi"><div class="v">{{ booked }}</div><div class="l">Qabulga yozildi</div></div>
+      <div class="kpi"><div class="v">{{ "%.1f"|format((funnel[-1].from_start or 0) * 100) }}%</div><div class="l">Umumiy konversiya</div></div>
+      <div class="kpi"><div class="v">{{ bookings|length }}</div><div class="l">Oxirgi qabullar (jadvalda)</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Voronka (funnel)</h2>
+    {% for step in funnel %}
+    <div class="bar-row">
+      <div>{{ step.label }}</div>
+      <div class="bar"><div style="width: {{ ((step.from_start or 0) * 100) if started else 0 }}%"></div></div>
+      <div class="n">{{ step.users }}
+        {% if step.from_previous is not none %}<small>· {{ "%.0f"|format(step.from_previous * 100) }}% oldingidan</small>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    <p class="muted">Foydalanuvchi bosqichda faqat oldingi barcha bosqichlardan o'tgan bo'lsa hisoblanadi. Manba bot havolasidan olinadi: <code>t.me/&lt;bot&gt;?start=ig_story</code>.</p>
+  </section>
+
+  <section>
+    <h2>Manbalar bo'yicha</h2>
+    <table>
+      <tr><th>Manba</th><th class="num">Boshladi</th><th class="num">Yozildi</th><th class="num">Konversiya</th></tr>
+      {% for src, s_started, s_booked in sources %}
+      <tr><td><a href="?days={{ days }}&source={{ src|urlencode }}">{{ src }}</a></td><td class="num">{{ s_started }}</td><td class="num">{{ s_booked }}</td>
+        <td class="num">{% if s_started %}{{ "%.1f"|format(s_booked / s_started * 100) }}%{% else %}—{% endif %}</td></tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">Hali ma'lumot yo'q.</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="wide">
+    <h2>Oxirgi qabullar</h2>
+    <table>
+      <tr><th>#</th><th>Qabul vaqti</th><th>Bemor</th><th>Telefon</th><th>Xizmat</th><th>Shifokor</th><th>Yaratilgan</th></tr>
+      {% for b in bookings %}
+      <tr><td>{{ b.id }}</td><td>{{ local(b.start_at) }}</td><td>{{ b.patient_name }}</td><td>{{ b.phone }}</td>
+        <td>{{ b.service.name }}</td><td>{{ b.doctor.full_name }}</td><td class="muted">{{ local(b.created_at) }}</td></tr>
+      {% else %}
+      <tr><td colspan="7" class="muted">Hali qabul yo'q.</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section>
+    <h2>Integratsiyalar</h2>
+    {% for name, enabled in integrations.items() %}
+      <span class="pill {{ 'on' if enabled else 'off' }}">{{ '●' if enabled else '○' }} {{ name }}</span>
+    {% endfor %}
+    <p class="muted">O'chiq integratsiyani yoqish uchun <code>.env</code> faylida uning sozlamalarini to'ldiring.</p>
+  </section>
+
+  <section>
+    <h2>Integratsiya jurnali</h2>
+    <table>
+      <tr><th>Vaqt</th><th>Tizim</th><th>Qabul</th><th>Holat</th><th>Tafsilot</th></tr>
+      {% for log in logs %}
+      <tr><td class="muted">{{ local(log.created_at) }}</td><td>{{ log.integration }}</td><td>#{{ log.booking_id }}</td>
+        <td class="{{ 'ok' if log.ok else 'fail' }}">{{ 'OK' if log.ok else 'Xato' }}</td><td class="detail">{{ log.detail }}</td></tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">Hali yozuv yo'q.</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</main>
+</body>
+</html>

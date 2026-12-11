@@ -1,0 +1,51 @@
+{
+  "name": "Clinic: new booking -> Telegram staff group",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clinic-booking",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "5b1f3c2e-0d6a-4c3e-9d1a-1f0c2b3a4d01",
+      "name": "New booking",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "clinic-booking"
+    },
+    {
+      "parameters": {
+        "chatId": "-1001234567890",
+        "text": "=🆕 Yangi qabul (n8n)\n{{ $json.body.booking.patient_name }}, {{ $json.body.booking.phone }}\n{{ $json.body.booking.service }} — {{ $json.body.booking.doctor }}\n{{ $json.body.booking.start_at }}\nManba: {{ $json.body.booking.source }}",
+        "additionalFields": {}
+      },
+      "id": "5b1f3c2e-0d6a-4c3e-9d1a-1f0c2b3a4d02",
+      "name": "Notify staff group",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [260, 0],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New booking": {
+      "main": [
+        [
+          {
+            "node": "Notify staff group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

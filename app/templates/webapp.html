@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>{{ clinic_name }} — qabulga yozilish</title>
+  {% if gtm_id %}
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',{{ gtm_id|tojson }});</script>
+  {% endif %}
+  {% if meta_pixel_id %}
+  <!-- Meta Pixel -->
+  <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',{{ meta_pixel_id|tojson }});fbq('track','PageView');</script>
+  {% endif %}
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/webapp.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">{{ clinic_name }}</div>
+    <div class="steps" id="steps"><span class="on"></span><span></span><span></span></div>
+  </header>
+
+  <div class="demo-note">Norasmiy demo-prototip · yozuvlar klinikaga yuborilmaydi · rasmiy qabul: <a href="tel:+998555151111">+998 55 515-11-11</a></div>
+
+  <main id="app">
+    <section id="screen-services" class="screen">
+      <h1>Qaysi xizmat kerak?</h1>
+      <div id="services" class="list"><div class="muted">Yuklanmoqda…</div></div>
+    </section>
+
+    <section id="screen-slots" class="screen hidden">
+      <h1 id="slots-title">Vaqtni tanlang</h1>
+      <div id="doctors" class="chips"></div>
+      <div id="days" class="chips scroll"></div>
+      <div id="times" class="grid"></div>
+    </section>
+
+    <section id="screen-form" class="screen hidden">
+      <h1>Ma'lumotlaringiz</h1>
+      <div id="summary" class="card summary"></div>
+      <form id="form" novalidate>
+        <label>Ism va familiya
+          <input name="patient_name" autocomplete="name" required minlength="2" maxlength="80" placeholder="Ism Familiya">
+        </label>
+        <label>Telefon raqam
+          <input name="phone" type="tel" autocomplete="tel" required placeholder="+998 90 123 45 67">
+        </label>
+        <label>Izoh (ixtiyoriy)
+          <textarea name="comment" maxlength="500" rows="2" placeholder="Shikoyatingiz yoki savolingiz"></textarea>
+        </label>
+        <div id="form-error" class="error hidden"></div>
+        <button type="submit" class="primary" id="submit">Qabulga yozilish</button>
+      </form>
+    </section>
+
+    <section id="screen-done" class="screen hidden">
+      <div class="done">
+        <div class="tick">✓</div>
+        <h1>Qabulga yozildingiz!</h1>
+        <div id="done-details" class="card summary"></div>
+        <p class="muted">Tasdiq xabari Telegram'ga yuborildi. Bu demo yozuv: haqiqiy qabul uchun +998 55 515-11-11 ga qo'ng'iroq qiling.</p>
+        <button class="primary" id="close">Yopish</button>
+      </div>
+    </section>
+  </main>
+
+  <script>window.APP_CONFIG = {{ {"currency": currency, "pixel": meta_pixel_id, "gtm": gtm_id}|tojson }};</script>
+  <script src="/static/webapp.js"></script>
+</body>
+</html>
